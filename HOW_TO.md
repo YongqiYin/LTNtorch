@@ -238,7 +238,7 @@ y = ltn.Variable('y', target_data)
 ltn.diag(x, y)
 
 # Formula: "For all paired (x, y), f(x) equals y"
-sat = Forall(ltn.diag(x, y), Eq(f(x), y))
+sat = Forall([x, y], Eq(f(x), y))
 ```
 
 ### Task 4: Using Prior Knowledge
