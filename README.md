@@ -132,6 +132,17 @@ The [documentation](https://tommasocarraro.github.io/LTNtorch/) has been created
 
 # Getting Started
 
+## Quick Start
+
+**New to LTNtorch?** Check out the [HOW_TO.md](HOW_TO.md) guide for a quick introduction with practical examples!
+
+The HOW_TO guide includes:
+- A 5-minute quick start example
+- Basic concepts explained with code
+- Common tasks (classification, regression, etc.)
+- Troubleshooting tips
+- Quick reference for operators and classes
+
 ## Tutorials
 
 `tutorials/` contains some important tutorials to getting started with coding in LTN. We suggest completing the tutorials in order.
