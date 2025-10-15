@@ -186,15 +186,37 @@ for epoch in range(100):
 ### Task 2: Multi-Label Classification
 
 ```python
-# Define multiple predicates for different classes
-A = ltn.Predicate(Model())  # Predicate for class A
-B = ltn.Predicate(Model())  # Predicate for class B
-C = ltn.Predicate(Model())  # Predicate for class C
+import torch
+import ltn
 
-# Define mutual exclusivity constraint
+# Sample data
+data = torch.rand((100, 2))
+
+# Define model class for predicates
+class ClassifierModel(torch.nn.Module):
+    def __init__(self):
+        super(ClassifierModel, self).__init__()
+        self.net = torch.nn.Sequential(
+            torch.nn.Linear(2, 16),
+            torch.nn.ReLU(),
+            torch.nn.Linear(16, 1),
+            torch.nn.Sigmoid()
+        )
+    
+    def forward(self, x):
+        return self.net(x)
+
+# Define multiple predicates for different classes
+A = ltn.Predicate(ClassifierModel())  # Predicate for class A
+B = ltn.Predicate(ClassifierModel())  # Predicate for class B
+C = ltn.Predicate(ClassifierModel())  # Predicate for class C
+
+# Define operators
 And = ltn.Connective(ltn.fuzzy_ops.AndProd())
 Or = ltn.Connective(ltn.fuzzy_ops.OrProbSum())
 Not = ltn.Connective(ltn.fuzzy_ops.NotStandard())
+Forall = ltn.Quantifier(ltn.fuzzy_ops.AggregPMeanError(p=2), quantifier='f')
+SatAgg = ltn.fuzzy_ops.SatAgg()
 
 # Knowledge base with constraints
 x = ltn.Variable('x', data)
@@ -209,6 +231,13 @@ sat = SatAgg(at_least_one)
 ### Task 3: Regression
 
 ```python
+import torch
+import ltn
+
+# Sample data
+input_data = torch.rand((100, 2))
+target_data = torch.rand((100, 1))
+
 # Define a function (outputs continuous values)
 class RegressionFunction(torch.nn.Module):
     def __init__(self):
@@ -224,8 +253,9 @@ class RegressionFunction(torch.nn.Module):
 
 f = ltn.Function(RegressionFunction())
 
-# Define equality predicate (measures similarity)
-Eq = ltn.Predicate(func=lambda x, y: torch.exp(-torch.norm(x - y, dim=1)))
+# Define equality predicate (measures similarity between predictions and targets)
+# Using keepdim=True to ensure consistent shapes
+Eq = ltn.Predicate(func=lambda x, y: torch.exp(-torch.norm(x - y, dim=-1, keepdim=True)))
 
 # Use diagonal aggregation to pair inputs with outputs
 Forall = ltn.Quantifier(ltn.fuzzy_ops.AggregPMeanError(p=2), quantifier='f')
@@ -244,10 +274,34 @@ sat = Forall([x, y], Eq(f(x), y))
 ### Task 4: Using Prior Knowledge
 
 ```python
+import torch
+import ltn
+
 # Example: Adding transitivity constraint
 # If P(x, y) and P(y, z), then P(x, z)
 
-P = ltn.Predicate(RelationModel())  # Binary predicate
+# Sample data for entities
+data_x = torch.rand((10, 2))
+data_y = torch.rand((10, 2))
+data_z = torch.rand((10, 2))
+
+# Define a relation model (binary predicate)
+class RelationModel(torch.nn.Module):
+    def __init__(self):
+        super(RelationModel, self).__init__()
+        self.net = torch.nn.Sequential(
+            torch.nn.Linear(4, 16),  # Concatenated input size
+            torch.nn.ReLU(),
+            torch.nn.Linear(16, 1),
+            torch.nn.Sigmoid()
+        )
+    
+    def forward(self, x, y):
+        # Concatenate the two inputs
+        combined = torch.cat([x, y], dim=-1)
+        return self.net(combined)
+
+P = ltn.Predicate(RelationModel())
 
 x = ltn.Variable('x', data_x)
 y = ltn.Variable('y', data_y)
@@ -257,7 +311,7 @@ And = ltn.Connective(ltn.fuzzy_ops.AndProd())
 Implies = ltn.Connective(ltn.fuzzy_ops.ImpliesReichenbach())
 Forall = ltn.Quantifier(ltn.fuzzy_ops.AggregPMeanError(p=2), quantifier='f')
 
-# Transitivity axiom
+# Transitivity axiom: For all x, y, z: P(x,y) ∧ P(y,z) → P(x,z)
 transitivity = Forall(
     [x, y, z],
     Implies(
