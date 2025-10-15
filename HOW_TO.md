@@ -254,7 +254,8 @@ class RegressionFunction(torch.nn.Module):
 f = ltn.Function(RegressionFunction())
 
 # Define equality predicate (measures similarity between predictions and targets)
-# Using keepdim=True to ensure consistent shapes
+# Using keepdim=True to ensure consistent shapes for all tensor operations
+# Expected: x is output from f(x) with shape [n, 1], y is target with shape [n, 1]
 Eq = ltn.Predicate(func=lambda x, y: torch.exp(-torch.norm(x - y, dim=-1, keepdim=True)))
 
 # Use diagonal aggregation to pair inputs with outputs
@@ -264,7 +265,9 @@ Forall = ltn.Quantifier(ltn.fuzzy_ops.AggregPMeanError(p=2), quantifier='f')
 x = ltn.Variable('x', input_data)
 y = ltn.Variable('y', target_data)
 
-# Use diag to pair corresponding samples
+# Use diag to pair corresponding samples element-wise
+# This modifies the variables so that only paired (x[i], y[i]) combinations are computed,
+# instead of all possible (x[i], y[j]) combinations
 ltn.diag(x, y)
 
 # Formula: "For all paired (x, y), f(x) equals y"
